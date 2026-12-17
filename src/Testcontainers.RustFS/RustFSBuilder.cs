@@ -8,7 +8,7 @@ namespace Testcontainers.RustFS;
 /// <inheritdoc cref="ContainerBuilder{TBuilderEntity, TContainerEntity, TConfigurationEntity}" />
 public sealed class RustFSBuilder : ContainerBuilder<RustFSBuilder, RustFSContainer, RustFSConfiguration>
 {
-    public const string RustFSImage = "rustfs/rustfs:1.0.0";
+    public const string RustFSImage = "rustfs/rustfs:1.0.7";
 
     public const ushort RustFSPort = 9000;
 
