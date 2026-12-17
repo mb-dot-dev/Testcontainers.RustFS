@@ -18,6 +18,12 @@ public sealed class RustFSBuilder : ContainerBuilder<RustFSBuilder, RustFSContai
 
     public const string DefaultSecretKey = "rustfsadmin";
 
+    /// <summary>
+    /// Readiness endpoint on <see cref="RustFSPort" />. Unlike <c>/health</c>, which answers 200 as soon as the
+    /// HTTP listener is up (while S3 calls still get 503), it answers 200 only once storage, IAM and locks are ready.
+    /// </summary>
+    public const string RustFSReadinessPath = "/health/ready";
+
     /// <summary>Initializes a new instance of the <see cref="RustFSBuilder" /> class using <see cref="RustFSImage" />.</summary>
     public RustFSBuilder()
         : this(RustFSImage)
@@ -92,7 +98,7 @@ public sealed class RustFSBuilder : ContainerBuilder<RustFSBuilder, RustFSContai
             // WithWaitStrategy replaces an earlier HTTP wait rather than adding to it, so the S3 check
             // from Init() is restated here and chained with the console check; both must pass.
             .WithWaitStrategy(Wait.ForUnixContainer()
-                .UntilHttpRequestIsSucceeded(request => request.ForPath("/health").ForPort(RustFSPort))
+                .UntilHttpRequestIsSucceeded(request => request.ForPath(RustFSReadinessPath).ForPort(RustFSPort))
                 .UntilHttpRequestIsSucceeded(request => request.ForPath("/rustfs/console/health").ForPort(RustFSConsolePort)));
     }
 
@@ -112,7 +118,7 @@ public sealed class RustFSBuilder : ContainerBuilder<RustFSBuilder, RustFSContai
             .WithAccessKey(DefaultAccessKey)
             .WithSecretKey(DefaultSecretKey)
             .WithWaitStrategy(Wait.ForUnixContainer().UntilHttpRequestIsSucceeded(request =>
-                request.ForPath("/health").ForPort(RustFSPort)));
+                request.ForPath(RustFSReadinessPath).ForPort(RustFSPort)));
     }
 
     /// <inheritdoc />

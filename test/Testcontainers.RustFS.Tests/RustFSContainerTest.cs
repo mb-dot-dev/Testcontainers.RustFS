@@ -216,20 +216,54 @@ public sealed class RustFSWaitStrategyTest
             .ToList();
     }
 
+    // /health turns 200 as soon as the HTTP listener is up, while S3 calls still answer 503 for a while
+    // (about 2 s on a slow CI runner). /health/ready only turns 200 once storage, IAM and locks are ready.
     [Fact]
-    public void DefaultWaitsForS3Health()
+    public void DefaultWaitsForS3Readiness()
     {
         var checks = HttpChecks(new RustFSBuilder("rustfs/rustfs:1.0.0").Build());
 
-        Assert.Equal([("/health", 9000)], checks);
+        Assert.Equal([("/health/ready", 9000)], checks);
     }
 
     [Fact]
-    public void ConsoleWaitsForBothS3AndConsoleHealth()
+    public void ConsoleWaitsForBothS3ReadinessAndConsoleHealth()
     {
         var checks = HttpChecks(new RustFSBuilder("rustfs/rustfs:1.0.0").WithConsole().Build());
 
-        Assert.Contains(("/health", 9000), checks);
+        Assert.Contains(("/health/ready", 9000), checks);
         Assert.Contains(("/rustfs/console/health", 9001), checks);
+        Assert.DoesNotContain(("/health", 9000), checks);
+    }
+}
+
+/// <summary>
+/// Reproduces a slow CI runner: with the container starved of CPU, RustFS answers /health for a couple of seconds
+/// before S3 stops returning 503. The first S3 call straight after StartAsync must still succeed.
+/// </summary>
+public sealed class RustFSSlowStartTest : IAsyncLifetime
+{
+    private readonly RustFSContainer _container = new RustFSBuilder("rustfs/rustfs:1.0.0")
+        .WithCreateParameterModifier(parameters => parameters.HostConfig!.NanoCPUs = 50_000_000) // 0.05 CPU
+        .Build();
+
+    public ValueTask InitializeAsync() => new(_container.StartAsync(TestContext.Current.CancellationToken));
+
+    public ValueTask DisposeAsync() => _container.DisposeAsync();
+
+    [Fact]
+    public async Task FirstS3CallAfterStartSucceeds()
+    {
+        using var client = new AmazonS3Client(_container.AccessKey, _container.SecretKey, new AmazonS3Config
+        {
+            ServiceURL = _container.GetConnectionString(),
+            AuthenticationRegion = "us-east-1",
+            ForcePathStyle = true,
+            MaxErrorRetry = 0,
+        });
+
+        var response = await client.PutBucketAsync($"bucket-{Guid.NewGuid():N}", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.OK, response.HttpStatusCode);
     }
 }
