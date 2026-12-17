@@ -7,7 +7,7 @@ namespace Testcontainers.RustFS;
 
 public sealed class RustFSDefaultFixture : IAsyncLifetime
 {
-    public RustFSContainer Container { get; } = new RustFSBuilder("rustfs/rustfs:1.0.0").Build();
+    public RustFSContainer Container { get; } = new RustFSBuilder("rustfs/rustfs:1.0.7").Build();
 
     public ValueTask InitializeAsync() => new(Container.StartAsync(TestContext.Current.CancellationToken));
 
@@ -76,7 +76,7 @@ public sealed class RustFSCustomCredentialsTest : IAsyncLifetime
     private const string AccessKey = "AKIAIOSFODNN7EXAMPLE";
     private const string SecretKey = "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY=";
 
-    private readonly RustFSContainer _container = new RustFSBuilder("rustfs/rustfs:1.0.0")
+    private readonly RustFSContainer _container = new RustFSBuilder("rustfs/rustfs:1.0.7")
         .WithAccessKey(AccessKey)
         .WithSecretKey(SecretKey)
         .Build();
@@ -124,7 +124,7 @@ public sealed class RustFSBuilderValidationTest
     [InlineData("")]
     public void EmptyAccessKeyIsRejected(string? accessKey)
     {
-        var builder = new RustFSBuilder("rustfs/rustfs:1.0.0");
+        var builder = new RustFSBuilder("rustfs/rustfs:1.0.7");
 
         Assert.Throws<ArgumentException>(() => builder.WithAccessKey(accessKey!));
     }
@@ -134,7 +134,7 @@ public sealed class RustFSBuilderValidationTest
     [InlineData("")]
     public void EmptySecretKeyIsRejected(string? secretKey)
     {
-        var builder = new RustFSBuilder("rustfs/rustfs:1.0.0");
+        var builder = new RustFSBuilder("rustfs/rustfs:1.0.7");
 
         Assert.Throws<ArgumentException>(() => builder.WithSecretKey(secretKey!));
     }
@@ -143,7 +143,7 @@ public sealed class RustFSBuilderValidationTest
 public sealed class RustFSConsoleTest : IAsyncLifetime
 {
     // Console is combined with custom credentials on purpose: WithConsole() must not drop earlier configuration.
-    private readonly RustFSContainer _container = new RustFSBuilder("rustfs/rustfs:1.0.0")
+    private readonly RustFSContainer _container = new RustFSBuilder("rustfs/rustfs:1.0.7")
         .WithAccessKey("console-access")
         .WithSecretKey("console-secret")
         .WithConsole()
@@ -188,7 +188,7 @@ public sealed class RustFSConsoleDisabledTest
     public void GetConsoleAddressThrowsWhenConsoleIsDisabled()
     {
         // Built but never started: the flag must be checked before any port lookup.
-        var container = new RustFSBuilder("rustfs/rustfs:1.0.0").Build();
+        var container = new RustFSBuilder("rustfs/rustfs:1.0.7").Build();
 
         var exception = Assert.Throws<InvalidOperationException>(() => container.GetConsoleAddress());
 
@@ -221,7 +221,7 @@ public sealed class RustFSWaitStrategyTest
     [Fact]
     public void DefaultWaitsForS3Readiness()
     {
-        var checks = HttpChecks(new RustFSBuilder("rustfs/rustfs:1.0.0").Build());
+        var checks = HttpChecks(new RustFSBuilder("rustfs/rustfs:1.0.7").Build());
 
         Assert.Equal([("/health/ready", 9000)], checks);
     }
@@ -229,7 +229,7 @@ public sealed class RustFSWaitStrategyTest
     [Fact]
     public void ConsoleWaitsForBothS3ReadinessAndConsoleHealth()
     {
-        var checks = HttpChecks(new RustFSBuilder("rustfs/rustfs:1.0.0").WithConsole().Build());
+        var checks = HttpChecks(new RustFSBuilder("rustfs/rustfs:1.0.7").WithConsole().Build());
 
         Assert.Contains(("/health/ready", 9000), checks);
         Assert.Contains(("/rustfs/console/health", 9001), checks);
@@ -243,7 +243,7 @@ public sealed class RustFSWaitStrategyTest
 /// </summary>
 public sealed class RustFSSlowStartTest : IAsyncLifetime
 {
-    private readonly RustFSContainer _container = new RustFSBuilder("rustfs/rustfs:1.0.0")
+    private readonly RustFSContainer _container = new RustFSBuilder("rustfs/rustfs:1.0.7")
         .WithCreateParameterModifier(parameters => parameters.HostConfig!.NanoCPUs = 50_000_000) // 0.05 CPU
         .Build();
 

@@ -37,7 +37,7 @@ Bucket names must be 3-63 characters.
 
 | Builder member | Purpose | Default |
 |---|---|---|
-| `new RustFSBuilder()` | Use the pinned default image | `rustfs/rustfs:1.0.0` |
+| `new RustFSBuilder()` | Use the pinned default image | `rustfs/rustfs:1.0.7` |
 | `new RustFSBuilder("repo:tag")` | Use another image | |
 | `WithAccessKey(string)` | S3 access key | `rustfsadmin` |
 | `WithSecretKey(string)` | S3 secret key | `rustfsadmin` |
